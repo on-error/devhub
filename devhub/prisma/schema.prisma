@@ -1,0 +1,121 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  OAuthTokens OAuthToken[]
+  Workflow Workflow[]
+  RegisteredWebhooks RegisteredWebhook[]
+  WebhookEvents WebhookEvent[]
+}
+
+model Integration {
+  id        String   @id @default(uuid())
+  providerName    String
+  name      String
+  description String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  TriggerDefinitions TriggerDefinition[]
+  ActionDefinitions ActionDefinition[]
+}
+
+model OAuthToken {
+  id        String   @id @default(uuid())
+  token     String
+  userId    String
+  provider  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model TriggerDefinition {
+  id        String   @id @default(uuid())
+  name      String
+  key       String
+  description String?
+  providerId String
+  provider Integration @relation(fields: [providerId], references: [id])
+  inputSchema Json?
+  samplePayload Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  Workflow Workflow[]
+}
+
+model ActionDefinition {
+  id        String   @id @default(uuid())
+  name      String
+  key       String
+  description String?
+  providerId String
+  provider Integration @relation(fields: [providerId], references: [id])
+  inputSchema Json?
+  samplePayload Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  Workflow Workflow[]
+}
+
+model Workflow {
+  id        String   @id @default(uuid())
+  name      String
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  triggerId String
+  triggerConfig Json?
+  trigger TriggerDefinition @relation(fields: [triggerId], references: [id])
+  actionId String
+  action ActionDefinition @relation(fields: [actionId], references: [id])
+  actionConfig Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model RegisteredWebhook {
+  id        String   @id @default(uuid())
+  provider String
+  externalId String // webhook id
+  userId String
+  resource String? // resource name i.e. repo name in case of github
+  resourceId String? // resource id i.e. repo id in case of github
+  events String[] // webhook events
+  secret String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model WebhookEvent {
+  id        String   @id @default(uuid())
+  provider String
+  resource String?
+  payload Json
+  eventType String
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
